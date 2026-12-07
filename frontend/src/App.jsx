@@ -7,8 +7,11 @@ import {
   X, Send, Zap, Activity
 } from "lucide-react";
 import "./index.css";
+import { analyzeLocally } from "./demoEngine";
 
 const API_URL = "http://127.0.0.1:8000/api/analyze";
+// On the live demo there is no Python server, so the AI runs in the browser.
+const USE_LOCAL_AI = !["localhost", "127.0.0.1"].includes(window.location.hostname);
 
 const initialLeads = [
   {
@@ -116,21 +119,27 @@ function App() {
         ? `${form.message}. Customer budget: ${form.budget}`
         : form.message;
 
-      const response = await fetch(API_URL, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          message: analysisMessage
-        })
-      });
+      let result;
+      if (USE_LOCAL_AI) {
+        await new Promise(resolve => setTimeout(resolve, 700));
+        result = analyzeLocally(analysisMessage);
+      } else {
+        const response = await fetch(API_URL, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            message: analysisMessage
+          })
+        });
 
-      if (!response.ok) {
-        throw new Error(`API request failed: ${response.status}`);
+        if (!response.ok) {
+          throw new Error(`API request failed: ${response.status}`);
+        }
+
+        result = await response.json();
       }
-
-      const result = await response.json();
 
       if (!result.success || !result.analysis) {
         throw new Error(
@@ -728,7 +737,7 @@ function App() {
               </button>
 
               <p className="analytics-note">
-                This inquiry will be analyzed by the Python AI backend.
+                This inquiry will be analyzed by the AI engine.
               </p>
 
             </form>
